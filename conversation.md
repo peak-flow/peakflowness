@@ -62,4 +62,42 @@ Views (Blade + Alpine):
 
 ---
 
+### Exchange 3: Projects CRUD Decisions
+
+**User:**
+> i am not sure what _form.blade.php would look like can u show me simplest example that would explain, project list will start as simple table, can make prettier later, and for delete confirmation, i would say yes can we make keyboard tab and spacebar control it like how really good uis work? or would that be heavy lift?
+
+**Claude:**
+Showed form partial example (wrapper + shared fields). Explained that native HTML `<button>` already handles tab focus and spacebar/enter activation for free - no Alpine Focus plugin needed.
+
+**User:**
+> k _focus seems like overkill to me, I like abstraction but been working with forms for over decade and i can easily follow whats going on, and would rather have clarity than save couple of keystrokes... I also think alpine focus plugin sounds like dependency that will cause more pain than help
+
+**Claude:**
+```
+My ultimate desired outcome is: Lock in decisions, keep it simple
+My strategic consideration: You're right - dependencies for trivial gains = tech debt
+```
+
+Agreed. Native HTML handles keyboard a11y. Skip the plugin.
+
+**Decisions locked:**
+| Decision | Choice |
+|----------|--------|
+| Forms | Separate create/edit (clarity > DRY) |
+| List | Simple table |
+| Delete | Alpine modal, native keyboard (no plugin) |
+
+---
+
+### Exchange 4: Conversation Logging Format
+
+**User:**
+> can we reword that to say demonstrate claude code workflow for, not team adoption... also what would good way to save it so we can render it at later date easily use sqlite? json? TOON?
+
+**Claude:**
+Markdown wins for this use case - consumer is humans (colleagues reading), not LLMs parsing. TOON is clever for sending tabular data to LLMs (token savings), but our conversation log is freeform prose meant for human readability.
+
+---
+
 *[Log continues as development progresses...]*
