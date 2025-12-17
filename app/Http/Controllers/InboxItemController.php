@@ -6,6 +6,7 @@ use App\Models\InboxItem;
 use App\Models\Project;
 use App\Models\Task;
 use App\Services\Ai\AiService;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 
 class InboxItemController extends Controller
@@ -41,16 +42,24 @@ class InboxItemController extends Controller
 
     public function triage(InboxItem $inboxItem)
     {
+        $aiError = null;
+
         if ($inboxItem->ai_suggestion === null) {
             $projects = Project::where('status', 'active')
                 ->select('id', 'name', 'description')
                 ->get();
 
-            $suggestion = $this->aiService->triageInboxItem($inboxItem->content, $projects);
-            $inboxItem->update(['ai_suggestion' => $suggestion]);
+            try {
+                $suggestion = $this->aiService->triageInboxItem($inboxItem->content, $projects);
+                $inboxItem->update(['ai_suggestion' => $suggestion]);
+            } catch (ConnectionException $e) {
+                $aiError = 'Could not connect to AI service. Is LM Studio running?';
+            } catch (\RuntimeException $e) {
+                $aiError = 'AI service error: ' . $e->getMessage();
+            }
         }
 
-        return view('inbox.triage', compact('inboxItem'));
+        return view('inbox.triage', compact('inboxItem', 'aiError'));
     }
 
     public function retriage(Request $request, InboxItem $inboxItem)
@@ -65,8 +74,16 @@ class InboxItemController extends Controller
 
         $contentWithClarification = $inboxItem->content . "\n\nUser clarification: " . $validated['clarification'];
 
-        $suggestion = $this->aiService->triageInboxItem($contentWithClarification, $projects);
-        $inboxItem->update(['ai_suggestion' => $suggestion]);
+        try {
+            $suggestion = $this->aiService->triageInboxItem($contentWithClarification, $projects);
+            $inboxItem->update(['ai_suggestion' => $suggestion]);
+        } catch (ConnectionException $e) {
+            return redirect()->route('inbox.triage', $inboxItem)
+                ->with('error', 'Could not connect to AI service. Is LM Studio running?');
+        } catch (\RuntimeException $e) {
+            return redirect()->route('inbox.triage', $inboxItem)
+                ->with('error', 'AI service error: ' . $e->getMessage());
+        }
 
         return redirect()->route('inbox.triage', $inboxItem);
     }
