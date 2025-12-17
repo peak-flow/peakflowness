@@ -22,9 +22,12 @@
                     <div class="flex-1">
                         <h2 class="text-lg font-bold text-red-800 mb-2">AI Unavailable</h2>
                         <p class="text-red-700 mb-4">{{ $aiError }}</p>
-                        <a href="{{ route('inbox.triage', $inboxItem) }}" class="inline-block bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded text-sm">
-                            Retry
-                        </a>
+                        <div class="flex items-center gap-3">
+                            <a href="{{ route('inbox.triage', $inboxItem) }}" class="inline-block bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded text-sm">
+                                Retry
+                            </a>
+                            <span class="text-gray-400 text-sm">Fallback AI not configured</span>
+                        </div>
                     </div>
                 </div>
             </div>

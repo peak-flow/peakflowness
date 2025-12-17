@@ -53,7 +53,7 @@ class InboxItemController extends Controller
                 $suggestion = $this->aiService->triageInboxItem($inboxItem->content, $projects);
                 $inboxItem->update(['ai_suggestion' => $suggestion]);
             } catch (ConnectionException $e) {
-                $aiError = 'Could not connect to AI service. Is LM Studio running?';
+                $aiError = $this->buildConnectionError();
             } catch (\RuntimeException $e) {
                 $aiError = 'AI service error: ' . $e->getMessage();
             }
@@ -79,7 +79,7 @@ class InboxItemController extends Controller
             $inboxItem->update(['ai_suggestion' => $suggestion]);
         } catch (ConnectionException $e) {
             return redirect()->route('inbox.triage', $inboxItem)
-                ->with('error', 'Could not connect to AI service. Is LM Studio running?');
+                ->with('error', $this->buildConnectionError());
         } catch (\RuntimeException $e) {
             return redirect()->route('inbox.triage', $inboxItem)
                 ->with('error', 'AI service error: ' . $e->getMessage());
@@ -153,5 +153,14 @@ class InboxItemController extends Controller
             'priority' => 'medium',
             'status' => 'pending',
         ]);
+    }
+
+    private function buildConnectionError(): string
+    {
+        $provider = config('ai.provider');
+        $url = config("ai.{$provider}.url", 'unknown');
+        $model = config("ai.{$provider}.model", 'unknown');
+
+        return "Could not connect to AI server ({$url}, model: {$model})";
     }
 }
