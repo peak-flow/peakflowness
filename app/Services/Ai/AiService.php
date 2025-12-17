@@ -63,6 +63,73 @@ PROMPT;
     }
 
     /**
+     * Triage an inbox item against existing projects.
+     */
+    public function triageInboxItem(string $content, $projects): array
+    {
+        $projectList = $projects->map(function ($p) {
+            $desc = $p->description ? " - {$p->description}" : '';
+            return "- ID {$p->id}: {$p->name}{$desc}";
+        })->join("\n");
+
+        $systemPrompt = <<<PROMPT
+You are a productivity assistant that helps organize thoughts and ideas into projects and tasks.
+
+Given user input and a list of existing projects, analyze where this input belongs.
+
+Return a JSON object with an "options" array containing 2-4 options for the user to choose from.
+Each option should have:
+- type: "new_project", "split_projects", or "task_for_project"
+- reasoning: brief explanation why this option makes sense
+
+For "new_project":
+- title: suggested project name
+- description: brief description
+
+For "split_projects":
+- projects: array of {title, description} objects
+
+For "task_for_project":
+- project_id: the ID of the existing project
+- project_name: the name of the project
+- task_title: suggested task title
+
+Rules:
+- Always include at least one "new_project" option
+- Only suggest "task_for_project" if there's a clear match to an existing project
+- Only suggest "split_projects" if the input clearly contains multiple distinct concerns
+- Keep task titles concise (under 80 characters)
+- Return ONLY valid JSON, no other text
+PROMPT;
+
+        $userMessage = "Input to triage:\n{$content}\n\nExisting active projects:\n{$projectList}";
+
+        if ($projects->isEmpty()) {
+            $userMessage = "Input to triage:\n{$content}\n\nNo existing projects yet.";
+        }
+
+        $response = $this->chat($systemPrompt, $userMessage, 'inbox-triage');
+
+        $parsed = $this->extractJsonObject($response);
+
+        // Fallback if parsing fails
+        if (!$parsed || !isset($parsed['options'])) {
+            return [
+                'options' => [
+                    [
+                        'type' => 'new_project',
+                        'title' => 'New Project',
+                        'description' => $content,
+                        'reasoning' => 'AI response could not be parsed. Creating as new project.',
+                    ],
+                ],
+            ];
+        }
+
+        return $parsed;
+    }
+
+    /**
      * Send a chat and log the completion.
      */
     public function chat(string $systemPrompt, string $userMessage, ?string $purpose = null): string
@@ -118,6 +185,28 @@ PROMPT;
 
         // Try to find JSON array in response
         if (preg_match('/\[.*\]/s', $response, $matches)) {
+            $decoded = json_decode($matches[0], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Extract JSON object from a response that might contain other text.
+     */
+    private function extractJsonObject(string $response): ?array
+    {
+        // Try direct decode first
+        $decoded = json_decode($response, true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        // Try to find JSON object in response
+        if (preg_match('/\{.*\}/s', $response, $matches)) {
             $decoded = json_decode($matches[0], true);
             if (is_array($decoded)) {
                 return $decoded;

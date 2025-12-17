@@ -14,6 +14,7 @@
             <div class="flex justify-between items-center">
                 <a href="/" class="text-xl font-bold text-gray-800">PeakFlowness</a>
                 <div class="space-x-4">
+                    <a href="{{ route('inbox.index') }}" class="text-gray-600 hover:text-gray-900">Inbox</a>
                     <a href="{{ route('projects.index') }}" class="text-gray-600 hover:text-gray-900">Projects</a>
                     <a href="{{ route('ai-completions.index') }}" class="text-gray-600 hover:text-gray-900">AI Logs</a>
                 </div>

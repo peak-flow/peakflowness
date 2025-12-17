@@ -15,6 +15,11 @@ class Task extends Model
         return $this->belongsTo(Project::class);
     }
 
+    public function inboxItem(): BelongsTo
+    {
+        return $this->belongsTo(InboxItem::class);
+    }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(Task::class, 'parent_id');
